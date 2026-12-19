@@ -128,3 +128,16 @@ def test_run_stops_on_a_missing_recording(tmp_path: Path) -> None:
         pass
     else:
         raise AssertionError("a run with nothing recorded should raise")
+
+
+def test_thinking_blocks_keep_their_signature() -> None:
+    from anthropic.types import ThinkingBlock
+
+    from gauntlet.models import _block_to_dict
+
+    block = ThinkingBlock(type="thinking", thinking="check the order", signature="sig123")
+    assert _block_to_dict(block) == {
+        "type": "thinking",
+        "thinking": "check the order",
+        "signature": "sig123",
+    }

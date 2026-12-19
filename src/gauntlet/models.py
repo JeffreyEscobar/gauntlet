@@ -70,7 +70,9 @@ def _block_to_dict(block: Any) -> dict[str, Any]:
         return {"type": "text", "text": block.text}
     if block.type == "tool_use":
         return {"type": "tool_use", "id": block.id, "name": block.name, "input": dict(block.input)}
-    return {"type": block.type}
+    # Thinking blocks (and anything newer) go back to the API exactly as they came,
+    # signature included, or the next turn after a tool call is rejected.
+    return dict(block.model_dump(exclude_none=True))
 
 
 class ClaudeModel:
