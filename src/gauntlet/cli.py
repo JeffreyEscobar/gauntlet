@@ -115,6 +115,7 @@ def run(
         )
     except CassetteMiss as exc:
         _missing(exc)
+    result["meta"]["mode"] = mode
     out = out or Path("results") / f"{prompt}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1))

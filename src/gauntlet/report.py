@@ -25,6 +25,7 @@ def _rate(row: dict[str, Any]) -> str:
 
 def print_run(run: dict[str, Any], console: Console, show_failures: int = 8) -> None:
     meta, summary = run["meta"], run["summary"]
+    replayed = meta.get("mode") == "replay"
     table = Table(
         title=f"prompt {meta['prompt_version']} · {meta['assistant_model']} · "
         f"{meta['trials']} trials per case",
@@ -54,7 +55,7 @@ def print_run(run: dict[str, Any], console: Console, show_failures: int = 8) -> 
             f"[{colour}]{row['pass_all']}/{row['cases']}[/]",
             _rate(row),
             str(row["flaky"]),
-            f"{row['p50_latency_s']:.1f}",
+            "-" if replayed else f"{row['p50_latency_s']:.1f}",
             style=style,
         )
     console.print(table)
@@ -74,7 +75,12 @@ def print_run(run: dict[str, Any], console: Console, show_failures: int = 8) -> 
     usage = meta["usage"]
     spend = usage["assistant"]["usd"] + (usage["judge"]["usd"] if usage["judge"] else 0)
     calls = usage["assistant"]["calls"] + (usage["judge"]["calls"] if usage["judge"] else 0)
-    console.print(f"[dim]{calls} model calls, ${spend:.3f}, {meta['wall_s']}s wall time[/dim]")
+    if replayed:
+        console.print(
+            f"[dim]{calls} recorded model calls replayed, $0 now (${spend:.3f} when recorded)[/dim]"
+        )
+    else:
+        console.print(f"[dim]{calls} model calls, ${spend:.3f}, {meta['wall_s']}s wall time[/dim]")
 
 
 def markdown(run: dict[str, Any]) -> str:

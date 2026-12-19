@@ -25,5 +25,5 @@ gate:
 
 demo-gif:
 	.venv/bin/python scripts/termgif.py --out docs/demo.gif --title "gauntlet" \
-		--prompt "gauntlet run --prompt v2 && gauntlet gate results/v1.json results/v2.json" \
-		--cols 110 --rows 40 -- bash scripts/demo.sh
+		--prompt "gauntlet run --prompt v2" \
+		--cols 100 --rows 44 -- env GAUNTLET=.venv/bin/gauntlet bash scripts/demo.sh
