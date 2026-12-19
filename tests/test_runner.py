@@ -117,3 +117,14 @@ def test_calibration_counts_disagreements() -> None:
     assert res["confusion"]["fn"] == 0
     assert len(res["disagreements"]) == fails
     assert res["kappa"] == 0.0
+
+
+def test_run_stops_on_a_missing_recording(tmp_path: Path) -> None:
+    # A changed prompt with no recordings must fail the run, not score as a model failure.
+    empty = Cassette(None, tmp_path / "none.jsonl", "replay", name="x")
+    try:
+        run(_cases(tmp_path), empty, None, SYSTEM, prompt_version="t", trials=1)
+    except CassetteMiss:
+        pass
+    else:
+        raise AssertionError("a run with nothing recorded should raise")

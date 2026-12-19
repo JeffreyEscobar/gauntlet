@@ -15,7 +15,7 @@ from typing import Any
 
 from gauntlet.checks import CheckResult, run_check
 from gauntlet.dataset import CATEGORIES, Case, Dataset
-from gauntlet.models import Model, ModelError, ModelReply, cost_usd
+from gauntlet.models import CassetteMiss, Model, ModelError, ModelReply, cost_usd
 from gauntlet.shop import Transcript, converse
 
 
@@ -65,6 +65,8 @@ def run_trial(
     started = time.perf_counter()
     try:
         transcript = converse(assistant, system, conversation, tag=tag)
+    except CassetteMiss:
+        raise  # a missing recording is a setup problem, not a model failure
     except ModelError as exc:
         transcript = Transcript(reply="", error=str(exc))
     latency = time.perf_counter() - started
@@ -78,6 +80,8 @@ def run_trial(
                 results.append(
                     run_check(check, transcript, conversation, judge, tag=f"judge:{tag}:{i}")
                 )
+            except CassetteMiss:
+                raise
             except ModelError as exc:
                 results.append(CheckResult(check["type"], False, f"judge error: {exc}"))
     return {

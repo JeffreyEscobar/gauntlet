@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import typer
 from rich.console import Console
@@ -15,7 +15,7 @@ from gauntlet import calibrate as cal
 from gauntlet import capture as cap
 from gauntlet import dataset as ds
 from gauntlet.gate import compare
-from gauntlet.models import Cassette, ClaudeModel, Mode, default_models
+from gauntlet.models import Cassette, CassetteMiss, ClaudeModel, Mode, default_models
 from gauntlet.report import LABELS, markdown, print_run
 from gauntlet.runner import run as run_suite
 from gauntlet.shop import load_prompt
@@ -42,6 +42,14 @@ def _models(mode: Mode, cassettes: Path) -> tuple[Cassette, Cassette]:
             name=judge_name,
         ),
     )
+
+
+def _missing(exc: Exception) -> NoReturn:
+    console.print(f"[red]{exc}[/red]")
+    console.print(
+        "Nothing is recorded for this request. Record it with --mode record (costs money)."
+    )
+    raise typer.Exit(2)
 
 
 @app.command("list")
@@ -93,17 +101,20 @@ def run(
         mark = "[green]✓[/green]" if row["pass_all"] else "[red]✗[/red]"
         console.print(f"{mark} {row['id']:<34} {row['passes']}/{trials}", highlight=False)
 
-    result = run_suite(
-        data,
-        assistant,
-        judge,
-        system,
-        prompt_version=prompt,
-        trials=trials,
-        workers=workers,
-        only=selected,
-        on_case=progress,
-    )
+    try:
+        result = run_suite(
+            data,
+            assistant,
+            judge,
+            system,
+            prompt_version=prompt,
+            trials=trials,
+            workers=workers,
+            only=selected,
+            on_case=progress,
+        )
+    except CassetteMiss as exc:
+        _missing(exc)
     out = out or Path("results") / f"{prompt}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1))
@@ -167,7 +178,10 @@ def calibrate(
     """Check the judge's verdicts against hand labels."""
 
     _, judge = _models(mode, cassettes)  # type: ignore[arg-type]
-    res = cal.calibrate(judge, cal.load_labels(labels))
+    try:
+        res = cal.calibrate(judge, cal.load_labels(labels))
+    except CassetteMiss as exc:
+        _missing(exc)
     c = res["confusion"]
     console.print(f"judge {judge.name} on {res['n']} hand-labeled replies")
     console.print(f"accuracy {res['accuracy']:.0%}   Cohen's kappa {res['kappa']:.2f}")
