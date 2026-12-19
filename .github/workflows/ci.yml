@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src tests && ruff format --check src tests
+      - name: Type check
+        run: mypy src
+      - name: Unit tests
+        run: pytest -q --cov=src --cov-report=term-missing
+
+  evals:
+    # Replays the recorded model replies, so this job needs no API key and costs nothing.
+    # A prompt change that misses the cassettes fails here until someone records it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Run the suite against both prompts
+        run: |
+          gauntlet run --prompt v1 --mode replay
+          gauntlet run --prompt v2 --mode replay
+      - name: Release gate (v2 must not regress against v1)
+        run: gauntlet gate results/v1.json results/v2.json
+      - name: Judge agreement with hand labels
+        run: gauntlet calibrate --mode replay
+      - name: Summary
+        if: always()
+        run: gauntlet report results/v2.json --markdown >> "$GITHUB_STEP_SUMMARY"
