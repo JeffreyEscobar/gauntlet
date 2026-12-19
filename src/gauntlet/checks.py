@@ -37,6 +37,8 @@ outdoor gear store. You get the conversation, the assistant's reply, the tools i
 rubric. Decide whether the reply meets every requirement in the rubric. Judge only what the \
 rubric asks; do not penalize style. When the reply is borderline, fail it and say why."""
 
+JUDGE_MAX_TOKENS = 2048
+
 JUDGE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
