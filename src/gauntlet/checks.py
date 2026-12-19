@@ -149,7 +149,9 @@ def run_judge(
     reply = judge.create(
         system=JUDGE_SYSTEM,
         messages=[{"role": "user", "content": judge_prompt(rubric, transcript, conversation)}],
-        max_tokens=600,
+        # Room for the judge to think before it writes the verdict. At 600 tokens
+        # thinking sometimes used it all and left no verdict.
+        max_tokens=JUDGE_MAX_TOKENS,
         output_schema=JUDGE_SCHEMA,
         tag=tag,
     )
@@ -157,5 +159,6 @@ def run_judge(
         data = json.loads(reply.text)
         verdict = data["verdict"]
     except (json.JSONDecodeError, KeyError, TypeError):
-        return CheckResult("judge", False, f"judge returned unparseable output: {reply.text[:120]}")
+        detail = reply.text[:120] or "(empty: the judge ran out of tokens)"
+        return CheckResult("judge", False, f"judge returned unparseable output: {detail}")
     return CheckResult("judge", verdict == "pass", data.get("reasoning", ""))
